@@ -1,0 +1,4 @@
+{
+  "_commentaire": "Libellés des codes CONSTRUCTEUR Peugeot (P1xxx, P30xx-P33xx, B1/B2, C1/C2, U1/U2). Fichier VIDE par principe : le projet n'invente AUCUN libellé de code constructeur. À compléter uniquement depuis une source vérifiée (documentation constructeur, outil officiel), en notant laquelle dans _source. Format : \"P1234\": \"libellé en français\". Les clés commençant par _ sont ignorées. Les codes génériques (P0xxx...) ne se mettent pas ici : ils vont dans data/dtc_fr.json.",
+  "_source": "A_RENSEIGNER"
+}

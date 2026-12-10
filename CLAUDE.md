@@ -1,7 +1,8 @@
 # Valise de diagnostic OBD-II — notes de projet
 
 Outil Python 3.11+ (Windows, VS Code) pour lire et effacer les codes défaut (DTC) via un dongle ELM327 USB
-(puce CH340). Le dongle n'est pas encore arrivé : tout fonctionne en simulation (`--sim`).
+(puce CH340). Le dongle est désormais à disposition mais **rien n'a encore été essayé sur un véhicule** :
+tout ce qui est décrit ici est vérifié en simulation (`--sim`) uniquement.
 Deux interfaces sur le même cœur : la **CLI** (`valise.cli`) et l'**interface graphique PySide6** (`valise.gui`).
 
 ## Périmètre (à respecter)
@@ -13,15 +14,20 @@ Deux interfaces sur le même cœur : la **CLI** (`valise.cli`) et l'**interface 
 - **N'invente JAMAIS** d'adresse de calculateur, d'identifiant (DID), d'octet, de valeur ou de paramètre de
   codage : tout cela vient des recettes, remplies par l'utilisateur depuis une source vérifiée.
 - Pas de causes probables pour l'instant (prévu plus tard).
-- Ne **jamais** inventer de libellé pour un code constructeur (P1xxx…) : « code constructeur, libellé inconnu ».
+- Ne **jamais** inventer de libellé pour un code constructeur (P1xxx…). Il n'est repris que s'il figure
+  dans `data/dtc_constructeur/<marque>.json`, fichier rempli par l'utilisateur depuis une source vérifiée
+  (livré VIDE) ; sinon « code constructeur <marque>, libellé inconnu ».
+- Les marques prises en charge ne sont que des **profils** (`profiles/*.json`) : aucune n'a de code
+  spécifique. Ajouter une marque = ajouter un profil, et au besoin sa table de libellés constructeur.
 
 ## Commandes
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-pytest                                                    # 325 tests, sans dongle ni écran
+pytest                                                    # 336 tests, sans dongle ni écran
 python -m valise.cli --profile clio3 --sim "P0420" scan   # options globales AVANT la commande
+python -m valise.cli --profile peugeot --sim "P1435" scan # profil générique Peugeot
 python -m valise.cli --profile clio3 --sim "P0420" clear  # demande de taper EFFACER
 python -m valise.cli --profile clio3 --sim "P0420" history
 python -m valise.cli                                      # menu interactif
@@ -37,18 +43,21 @@ Commandes : `scan`, `freeze`, `clear`, `history`, `live`. Options : `--profile/-
 ```
 valise/connection.py   Backend (interface), ObdBackend (réel), SimBackend, requêtes brutes mode 02 / 0A
 valise/ports.py        détection ports COM, VID 1A86 = CH340
-valise/dtc.py          libellés FR, scan(), record_scan(), clear(), clear_with_backup(), règles constructeur
+valise/dtc.py          libellés FR, tables constructeur par marque, scan(), record_scan(), clear(),
+                       clear_with_backup(), règles constructeur
 valise/db.py           SQLite : vehicles (avec vin), sessions, dtc_events, freeze_frames, clear_events + migration
 valise/profiles.py     chargement des profils
 valise/vin.py          logique VIN sans Qt : format, clé de contrôle (informative), fabricant, année (indicative)
 valise/cli.py          menu rich + sous-commandes, gestion d'erreurs sans traceback
 valise/ecu/            module constructeur EXPÉRIMENTAL (UDS) : transport.py, protocol.py, recipe.py,
-                       safety.py, session.py, sim_ecu.py ; recipes/ = 3 MODÈLES à compléter (A_RENSEIGNER)
+                       safety.py, session.py, sim_ecu.py ; recipes/ = 4 MODÈLES à compléter (A_RENSEIGNER)
 valise/gui/            app.py (fenêtre, point d'entrée), state.py (état partagé), workers.py (threads),
                        theme.py (QSS sombre), pages/ (accueil, defauts, live, historique, constructeur),
                        widgets/ (cartes, bandeau, badge)
-profiles/              clio3 (2011), a3_2014, q3_2021 — tous diesel
+profiles/              clio3 (2011), a3_2014, q3_2021 (diesel) ; peugeot = générique (modèle/année/
+                       carburant à null, valable pour tout Peugeot)
 data/dtc_fr.json       235 libellés FR de codes génériques
+data/dtc_constructeur/ <marque>.json = libellés de codes constructeur, livrés VIDES (peugeot.json)
 tests/                 pytest, simulation uniquement (ecu_support.py = banc d'essai du module constructeur)
 var/                   créé à l'exécution (bases SQLite, état de simulation, backups/) — ignoré par git
 ```
@@ -59,7 +68,12 @@ var/                   créé à l'exécution (bases SQLite, état de simulation
   sans cela `clear` puis `scan` ne pourraient pas montrer une liste vide. `--sim-reset` restaure le scénario.
 - **Deux bases** : `var/valise.db` (réel) et `var/valise_sim.db` (simulation), pour ne pas polluer
   l'historique d'un vrai véhicule.
-- **Libellés** : constructeur → « code constructeur, libellé inconnu » ; générique traduit → FR ;
+- **Libellés constructeur par marque** : `dtc.load_manufacturer_labels(marque)` lit
+  `data/dtc_constructeur/<slug de la marque>.json` (minuscules, sans accent : `citroen.json`) ;
+  fichier absent = `{}`, ce n'est pas une erreur. `describe()`/`scan()` reçoivent `marque=` (celle du
+  profil) : la CLI et le GUI la passent toujours. Une table de marque ne peut **jamais** changer le
+  libellé d'un code générique (P0xxx…), et la table FR ne peut jamais nommer un code constructeur.
+- **Libellés** : constructeur → « code constructeur <marque>, libellé inconnu » ; générique traduit → FR ;
   générique non traduit mais dans python-obd → EN + « (non traduit) » ; sinon « libellé inconnu ».
   La table EN de python-obd ne contient **aucun** code constructeur et omet banque/capteur
   (P0130 et P0136 identiques) : les libellés FR suivent les titres SAE, avec banque/capteur.
@@ -165,11 +179,26 @@ connus avec certitude). Cela peut concerner les calculateurs anciens (voir « À
 - Messages d'état de connexion (`ELM_CONNECTED` / `OBD_CONNECTED`), auto-détection CH340, effacement
   moteur tournant vs arrêté. Utiliser `--debug` pour les logs python-obd.
 
+### Peugeot (profil `peugeot`) : à vérifier sur la voiture
+- **Protocole** : non choisi par l'outil, python-obd l'auto-détecte (ISO 9141-2 / KWP2000 / CAN selon
+  l'âge du véhicule). Si la détection échoue, relever les logs `--debug` avant de toucher au code.
+- **Âge du véhicule** : EOBD obligatoire en Europe pour l'essence à partir du 01/01/2001 et le diesel du
+  01/01/2004. Un Peugeot antérieur peut ne rien renvoyer, voire ne pas avoir de prise 16 broches.
+- **Codes P1xxx** : très fréquents chez Peugeot, affichés sans libellé. Relever les codes réellement
+  rencontrés, puis remplir `data/dtc_constructeur/peugeot.json` depuis une source vérifiée (et noter
+  laquelle dans `_source`). Aucun libellé ne doit être deviné à partir du contexte.
+- **VIN** : `VF3` est le seul préfixe Peugeot de la table `vin._WMI`. Les préfixes récents (type `VR3`)
+  n'ont pas été ajoutés : les sources consultées se contredisent. À confirmer sur le VIN réel du véhicule
+  avant d'ajouter quoi que ce soit.
+- **Profil** : `peugeot` laisse modèle, année et carburant à `null`. Les renseigner (nouveau fichier de
+  profil) une fois le véhicule connu.
+
 ### Module constructeur (`valise/ecu/`) : RIEN n'a été essayé sur un vrai calculateur
 - **Protocole du calculateur** : le module ne parle qu'UDS. Un calculateur ancien (probablement dont ceux d'une
   Clio 3 de 2011 : à confirmer, je ne suis pas certain) peut utiliser KWP2000 sur CAN : la recette
   `clio3_bip_ceinture` serait alors inutilisable tant que KWP2000 n'est pas implémenté. Vérifier d'abord
-  quel protocole la source de la recette indique.
+  quel protocole la source de la recette indique. Même réserve, et plus forte, pour
+  `peugeot_dtc_calculateur` : beaucoup de calculateurs PSA dialoguent en KWP2000 (ISO 14230).
 - **Séquence AT de `Elm327Link`** : ATZ, ATE0, ATL0, ATH0, ATSP<n>, ATSH<req>, ATCRA<resp>, ATCAF1, ATFCSH<req>,
   ATFCSD300000, ATFCSM1. Écrite d'après la documentation ELM327 ; contrôle de flux explicite « 30 00 00 »
   (ISO 15765-2) à confirmer (ou repasser à ATFCSM0 si les réponses multi-trames échouent).
@@ -189,7 +218,10 @@ connus avec certitude). Cela peut concerner les calculateurs anciens (voir « À
 
 - Traduire les codes diesel manquants de `data/dtc_fr.json` au fur et à mesure (FAP, EGR, turbo, rampe).
 - Unité « kph » (pint) encore affichée telle quelle dans la freeze frame / le live.
-- Compléter les 3 recettes modèles depuis une source vérifiée (aucune valeur n'est fournie par le projet).
+- Compléter les 4 recettes modèles depuis une source vérifiée (aucune valeur n'est fournie par le projet).
+- Remplir `data/dtc_constructeur/peugeot.json` avec les codes P1xxx réellement rencontrés, depuis une
+  source vérifiée ; créer la table d'une autre marque au besoin (`renault.json`, `audi.json`…).
+- Profil Peugeot précis (modèle, année, carburant) une fois le véhicule connu.
 - KWP2000 (ISO 14230) si besoin avéré et spécification vérifiée ; gestion du NRC 0x78 ; services/routines
   autres que 0x2E (ex. 0x31) si une procédure vérifiée l'exige.
 - Étape 7 de l'écriture : décider si la restauration doit aussi être proposée automatiquement en cas d'écart.
@@ -198,6 +230,26 @@ connus avec certitude). Cela peut concerner les calculateurs anciens (voir « À
 - Plusieurs trames de freeze frame si un calculateur le supporte.
 
 ## Journal
+
+### 2026-12-10 — prise en charge de Peugeot
+- **Profil `peugeot`** (`profiles/peugeot.json`) : générique, `annee` et `carburant` à `null` (rien
+  d'inventé), limites OBD-II propres à Peugeot (dates EOBD, codes P1xxx, autres calculateurs = Diagbox).
+  Le choix du profil ne change aucune requête OBD-II : il sert aux libellés, à l'en-tête et à l'historique.
+- **Libellés de codes constructeur par marque** : `data/dtc_constructeur/<marque>.json`, chargé d'après la
+  marque du profil. `peugeot.json` est livré VIDE (seuls `_commentaire` et `_source`) ; tant qu'il l'est,
+  un P1xxx s'affiche « code constructeur Peugeot, libellé inconnu ». Un test vérifie que les tables
+  livrées ne contiennent aucun libellé, un autre qu'une table de marque ne peut pas recouvrir un code
+  générique. `describe()`, `build_entries()` et `scan()` prennent `marque=` ; CLI et GUI la passent.
+- Conséquence voulue : les codes constructeur nomment désormais la marque pour tous les profils
+  (« code constructeur Audi, libellé inconnu ») ; `LABEL_MANUFACTURER` reste le texte sans marque.
+- **Recette `peugeot_dtc_calculateur.json`** (modèle, tout en `A_RENSEIGNER`) pour lire les défauts d'un
+  autre calculateur, avec l'avertissement KWP2000 : beaucoup de calculateurs PSA ne parlent pas UDS.
+- `--profile` liste maintenant le dossier `profiles/` au lieu d'une liste figée dans l'aide.
+- VIN : **aucun** préfixe ajouté. `VF3` = Peugeot était déjà là ; les sources consultées se contredisent
+  sur les préfixes récents (`VR3`), donc rien n'a été inscrit.
+- 336 tests verts (325 précédents + 11), simulation uniquement. Scan Peugeot vérifié en `--sim`
+  (« P0420 + P1435 ») : libellé FR pour le générique, marque nommée pour le constructeur.
+- **Toujours rien d'essayé sur une voiture** : voir « À valider avec le vrai dongle / Peugeot ».
 
 ### 2026-11-24 — création initiale
 - Structure complète créée selon le cahier des charges, validée en simulation : scan avec libellé FR et

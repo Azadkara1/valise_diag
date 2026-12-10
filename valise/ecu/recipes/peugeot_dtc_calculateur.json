@@ -1,0 +1,21 @@
+{
+  "_commentaire": "MODELE a completer depuis une source verifiee, pour lire les defauts d'un calculateur Peugeot (ABS, airbag, BSI...). ATTENTION : ce module ne parle qu'UDS (ISO 14229). Beaucoup de calculateurs PSA dialoguent en KWP2000 (ISO 14230), qui n'est PAS implemente : verifiez d'abord quel protocole votre source indique, sinon cette recette ne peut pas fonctionner. Action lire_dtc = lecture seule (service 0x19). Pour effacer, passez action a effacer_dtc et ajoutez la section ecriture avec groupe_dtc (3 octets hex). masque_statut : 1 octet hex. Copiez ce fichier par calculateur.",
+  "id": "peugeot_dtc_calculateur",
+  "nom": "Peugeot : lecture des defauts d'un calculateur",
+  "profil_vehicule": "peugeot",
+  "categorie": "diagnostic",
+  "calculateur": {
+    "nom": "A_RENSEIGNER",
+    "adresse_requete": "A_RENSEIGNER",
+    "adresse_reponse": "A_RENSEIGNER"
+  },
+  "protocole": "A_RENSEIGNER",
+  "session_diagnostic": "A_RENSEIGNER",
+  "action": "lire_dtc",
+  "lecture": {
+    "masque_statut": "A_RENSEIGNER"
+  },
+  "source": "A_RENSEIGNER",
+  "statut": "NON_VERIFIE",
+  "notes_validation": ""
+}

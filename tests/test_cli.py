@@ -43,7 +43,15 @@ def test_scan_two_codes_only_one_has_freeze_frame(run):
 
 def test_manufacturer_code_in_scan(run):
     _, out, _ = run("--profile", "a3_2014", "--sim", "P1234", "scan")
-    assert "code constructeur, libellé inconnu" in out
+    assert "code constructeur Audi, libellé inconnu" in out
+
+
+def test_peugeot_profile_scan(run):
+    _, out, _ = run("--profile", "peugeot", "--sim", "P0420 + P1435", "scan")
+    assert "Peugeot" in out  # en-tête du profil
+    assert "catalyseur" in out  # code générique : libellé FR
+    # code constructeur : la marque est nommée, aucun libellé inventé
+    assert "code constructeur Peugeot, libellé inconnu" in out
 
 
 def test_full_clear_workflow(run, monkeypatch, data_dir):

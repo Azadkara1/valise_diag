@@ -1,17 +1,24 @@
 """DTC : libellés FR, lecture (scan), freeze frames, effacement.
 
 Règle de libellé :
-  * code constructeur (P1xxx, ...)  -> « code constructeur, libellé inconnu »,
-    quelle que soit la table consultée (aucune invention) ;
+  * code constructeur (P1xxx, ...) -> libellé repris de
+    data/dtc_constructeur/<marque>.json s'il y est, sinon « code constructeur
+    <marque>, libellé inconnu ». Ces fichiers sont livrés VIDES : le projet
+    n'invente aucun libellé constructeur, c'est l'utilisateur qui les remplit
+    depuis une source vérifiée ;
   * code générique avec traduction dans data/dtc_fr.json -> libellé FR ;
   * code générique sans traduction mais présent dans la table python-obd
     -> libellé EN + « (non traduit) » ;
   * sinon -> « libellé inconnu ».
+
+La table d'une marque ne sert JAMAIS pour un code générique (P0xxx...) :
+celui-ci garde son libellé normalisé.
 """
 
 from __future__ import annotations
 
 import json
+import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -23,6 +30,9 @@ from .db import Database
 LABEL_MANUFACTURER = "code constructeur, libellé inconnu"
 LABEL_UNKNOWN = "libellé inconnu"
 UNTRANSLATED_SUFFIX = "(non traduit)"
+
+# Tables de libellés constructeur, une par marque : data/dtc_constructeur/<slug>.json
+MANUFACTURER_DIR_NAME = "dtc_constructeur"
 
 CLEAR_WARNING = (
     "L'effacement remet les readiness monitors à zéro : contrôle technique impossible "
@@ -66,17 +76,61 @@ def load_fr_labels(path: Path | None = None) -> dict[str, str]:
     return _load_fr(str(path or DATA_DIR / "dtc_fr.json"))
 
 
+def brand_slug(marque: str) -> str:
+    """Nom de fichier d'une marque : minuscules, sans accent (« Citroën » -> « citroen »)."""
+    text = unicodedata.normalize("NFKD", marque or "")
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return "".join(c if c.isalnum() else "-" for c in text.lower()).strip("-")
+
+
+@lru_cache(maxsize=8)
+def _load_manufacturer(path: str) -> dict[str, str]:
+    file = Path(path)
+    if not file.exists():
+        return {}
+    data = json.loads(file.read_text(encoding="utf-8"))
+    return {k.upper(): v for k, v in data.items() if not k.startswith("_")}
+
+
+def load_manufacturer_labels(marque: str | None, directory: Path | None = None) -> dict[str, str]:
+    """Libellés de codes constructeur d'une marque ; {} si aucun fichier pour elle.
+
+    Le contenu vient de data/dtc_constructeur/<marque>.json, rempli par
+    l'utilisateur depuis une source vérifiée. Les fichiers livrés sont vides.
+    """
+    if not marque:
+        return {}
+    directory = directory or DATA_DIR / MANUFACTURER_DIR_NAME
+    return _load_manufacturer(str(directory / f"{brand_slug(marque)}.json"))
+
+
+def label_manufacturer(marque: str | None = None) -> str:
+    """Texte affiché pour un code constructeur sans libellé connu."""
+    if not marque:
+        return LABEL_MANUFACTURER
+    return f"code constructeur {marque}, libellé inconnu"
+
+
 def _english_label(code: str) -> str | None:
     from obd.codes import DTC  # table anglaise de python-obd
 
     return DTC.get(code.upper()) or None
 
 
-def describe(code: str, fr_labels: dict[str, str] | None = None) -> str:
-    """Libellé à afficher pour un code (voir règles en tête de module)."""
+def describe(code: str, fr_labels: dict[str, str] | None = None, *,
+             marque: str | None = None,
+             marque_labels: dict[str, str] | None = None) -> str:
+    """Libellé à afficher pour un code (voir règles en tête de module).
+
+    `marque` : marque du profil, pour charger data/dtc_constructeur/<marque>.json
+    et nommer la marque dans le message « libellé inconnu ».
+    `marque_labels` : table déjà chargée (évite de relire le fichier à chaque code).
+    """
     code = code.upper()
     if is_manufacturer_code(code):
-        return LABEL_MANUFACTURER
+        if marque_labels is None:
+            marque_labels = load_manufacturer_labels(marque)
+        return marque_labels.get(code) or label_manufacturer(marque)
     fr = (fr_labels if fr_labels is not None else load_fr_labels()).get(code)
     if fr:
         return fr
@@ -117,19 +171,28 @@ class ScanResult:
         return not self.entries
 
 
-def build_entries(readout: DtcReadout, fr_labels: dict[str, str] | None = None) -> list[DtcEntry]:
+def build_entries(readout: DtcReadout, fr_labels: dict[str, str] | None = None, *,
+                  marque: str | None = None,
+                  marque_labels: dict[str, str] | None = None) -> list[DtcEntry]:
+    if marque_labels is None:
+        marque_labels = load_manufacturer_labels(marque)
     entries: list[DtcEntry] = []
     for kind in KINDS:
         for code in getattr(readout, kind) or []:
-            entries.append(DtcEntry(kind, code, describe(code, fr_labels)))
+            label = describe(code, fr_labels, marque=marque, marque_labels=marque_labels)
+            entries.append(DtcEntry(kind, code, label))
     return entries
 
 
-def scan(backend: Backend, fr_labels: dict[str, str] | None = None) -> ScanResult:
-    """Lit VIN, DTC (stockés / en attente / permanents) et la freeze frame."""
+def scan(backend: Backend, fr_labels: dict[str, str] | None = None, *,
+         marque: str | None = None) -> ScanResult:
+    """Lit VIN, DTC (stockés / en attente / permanents) et la freeze frame.
+
+    `marque` (celle du profil) sert aux libellés de codes constructeur.
+    """
     vin = backend.get_vin()
     readout = backend.read_dtcs()
-    entries = build_entries(readout, fr_labels)
+    entries = build_entries(readout, fr_labels, marque=marque)
     # La freeze frame n'a de sens que s'il existe un code. Le mode 02 n'expose
     # en pratique que la trame 0, liée à un seul DTC (le déclencheur).
     freeze = backend.read_freeze_frame(0) if entries else None

@@ -280,7 +280,17 @@ def test_manufacturer_code_label(gui):
     window.show_page("Défauts")
     defauts.read_button.click()
     assert gui.wait(lambda: defauts.table.rowCount() == 1)
-    assert table_rows(defauts.table)[0][1] == "code constructeur, libellé inconnu"
+    assert table_rows(defauts.table)[0][1] == "code constructeur Audi, libellé inconnu"
+
+
+def test_peugeot_profile_in_gui(gui):
+    window = gui.open("--sim", "P1435", "--profile", "peugeot")
+    gui.connected(window)
+    defauts = window.pages["Défauts"]
+    window.show_page("Défauts")
+    defauts.read_button.click()
+    assert gui.wait(lambda: defauts.table.rowCount() == 1)
+    assert table_rows(defauts.table)[0][1] == "code constructeur Peugeot, libellé inconnu"
 
 
 def test_no_fault_scenario(gui):
@@ -521,7 +531,8 @@ def test_manufacturer_page_shows_the_shipped_templates_as_incomplete(gui):
     window = gui.open("--sim", "P0420", "--profile", "clio3")
     page = window.pages["Fonctions constructeur"]
     assert page.empty.isHidden()
-    assert set(page._cards) == {"clio3_bip_ceinture", "a3_reset_revision", "dtc_calculateur_generique"}
+    assert set(page._cards) == {"clio3_bip_ceinture", "a3_reset_revision",
+                                "dtc_calculateur_generique", "peugeot_dtc_calculateur"}
     for refs in page._cards.values():
         assert refs.state_badge.text() == "INCOMPLÈTE" and refs.status_badge.text() == "NON VÉRIFIÉ"
         assert refs.buttons == {}  # inutilisable : aucun bouton d'action

@@ -28,6 +28,63 @@ def test_unknown_generic_code():
     assert dtc.describe("P09FF", fr_labels={}) == dtc.LABEL_UNKNOWN
 
 
+# ------------------------------------------- libellés constructeur par marque
+
+
+def test_manufacturer_code_names_the_brand():
+    assert dtc.describe("P1234", marque="Peugeot") == "code constructeur Peugeot, libellé inconnu"
+    assert dtc.describe("P1234", marque=None) == dtc.LABEL_MANUFACTURER
+
+
+def test_manufacturer_table_is_used_when_filled():
+    table = {"P1234": "Libellé repris de ma source"}
+    assert dtc.describe("P1234", marque="Peugeot", marque_labels=table) == table["P1234"]
+    # un code absent de la table reste sans libellé
+    assert dtc.describe("P1435", marque="Peugeot", marque_labels=table) == \
+        "code constructeur Peugeot, libellé inconnu"
+
+
+def test_manufacturer_table_never_overrides_a_generic_code():
+    label = dtc.describe("P0420", marque="Peugeot", marque_labels={"P0420": "inventé"})
+    assert "catalyseur" in label
+
+
+def test_shipped_manufacturer_tables_are_empty():
+    """Aucun libellé constructeur n'est fourni par le projet (règle : rien d'inventé)."""
+    directory = dtc.DATA_DIR / dtc.MANUFACTURER_DIR_NAME
+    files = sorted(directory.glob("*.json"))
+    assert files, "aucune table constructeur livrée"
+    for path in files:
+        assert dtc.load_manufacturer_labels(path.stem, directory) == {}
+
+
+def test_peugeot_table_is_found_and_empty():
+    assert dtc.load_manufacturer_labels("Peugeot") == {}
+    assert dtc.load_manufacturer_labels("marque sans fichier") == {}
+    assert dtc.load_manufacturer_labels(None) == {}
+
+
+def test_brand_slug_ignores_case_and_accents():
+    assert dtc.brand_slug("Peugeot") == "peugeot"
+    assert dtc.brand_slug("Citroën") == "citroen"
+    assert dtc.brand_slug("Mercedes-Benz") == "mercedes-benz"
+
+
+def test_manufacturer_labels_read_from_a_directory(tmp_path):
+    (tmp_path / "peugeot.json").write_text(
+        '{"_source": "doc", "p1234": "Libellé de test"}', encoding="utf-8")
+    labels = dtc.load_manufacturer_labels("Peugeot", tmp_path)
+    assert labels == {"P1234": "Libellé de test"}
+
+
+def test_scan_labels_manufacturer_codes_with_the_brand():
+    backend = SimBackend("P1234")
+    backend.connect()
+    result = dtc.scan(backend, marque="Peugeot")
+    assert [e.label for e in result.entries if e.code == "P1234"] == \
+        ["code constructeur Peugeot, libellé inconnu"]
+
+
 @pytest.mark.parametrize(
     "code, expected",
     [

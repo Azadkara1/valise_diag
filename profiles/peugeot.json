@@ -1,0 +1,10 @@
+{
+  "id": "peugeot",
+  "nom": "Peugeot (modèle à préciser)",
+  "marque": "Peugeot",
+  "modele": "non précisé",
+  "annee": null,
+  "carburant": null,
+  "notes": "Profil générique : convient à n'importe quel Peugeot pour la lecture et l'effacement des codes défaut (DTC) OBD-II. Pour un véhicule précis, copiez ce fichier et renseignez id, nom, modele, annee et carburant.",
+  "limites_obd": "EOBD obligatoire en Europe : essence à partir du 01/01/2001, diesel à partir du 01/01/2004 ; sur un Peugeot plus ancien, la lecture peut ne rien renvoyer. Les codes constructeur (P1xxx) restent sans libellé tant que data/dtc_constructeur/peugeot.json n'est pas complété depuis une source vérifiée. Les autres calculateurs (BSI, ABS, airbag) et les fonctions constructeur ne passent pas par l'OBD-II (outil PSA Diagbox / PP2000) : hors périmètre."
+}

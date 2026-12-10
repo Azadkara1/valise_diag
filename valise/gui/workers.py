@@ -140,7 +140,7 @@ def op_read_vin(backend: Backend) -> str | None:
 
 def op_scan(backend: Backend, db_path: Path, profile: Profile) -> dtc.ScanResult:
     """Lecture complète + enregistrement d'une session « scan » (comme la CLI)."""
-    result = dtc.scan(backend)
+    result = dtc.scan(backend, marque=profile.marque)
     with Database(db_path) as db:
         vehicle_id = db.get_or_create_vehicle(profile.id, profile.nom)
         dtc.record_scan(db, backend.name, vehicle_id, "scan", result)
@@ -155,7 +155,7 @@ class ClearReport:
 
 def op_clear(backend: Backend, db_path: Path, profile: Profile) -> ClearReport:
     """Relit, sauvegarde DTC + freeze frame, puis efface (dtc.clear_with_backup)."""
-    before = dtc.scan(backend)
+    before = dtc.scan(backend, marque=profile.marque)
     if not before.clearable_codes:
         return ClearReport(before, None)
     with Database(db_path) as db:

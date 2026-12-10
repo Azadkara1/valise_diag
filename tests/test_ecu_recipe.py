@@ -16,7 +16,8 @@ def load(tmp_path, data, name=None):
 
 def test_shipped_templates_are_incomplete_not_usable():
     loaded = {item.path.stem: item for item in R.load_recipes()}
-    assert set(loaded) == {"clio3_bip_ceinture", "a3_reset_revision", "dtc_calculateur_generique"}
+    assert set(loaded) == {"clio3_bip_ceinture", "a3_reset_revision", "dtc_calculateur_generique",
+                           "peugeot_dtc_calculateur"}
     for item in loaded.values():
         assert item.state == R.INCOMPLETE and not item.usable and item.recipe is None
         assert item.problems and all(p.startswith("champ à renseigner") for p in item.problems)
@@ -27,6 +28,11 @@ def test_shipped_templates_are_incomplete_not_usable():
     assert loaded["clio3_bip_ceinture"].statut == "NON_VERIFIE"
     assert loaded["clio3_bip_ceinture"].profil_vehicule == "clio3"
     assert loaded["a3_reset_revision"].profil_vehicule == "a3_2014"
+    assert loaded["peugeot_dtc_calculateur"].profil_vehicule == "peugeot"
+    # le modèle Peugeot prévient que PSA utilise souvent KWP2000, non implémenté
+    assert "KWP2000" in json.loads(
+        (R.RECIPES_DIR / "peugeot_dtc_calculateur.json").read_text(encoding="utf-8")
+    )["_commentaire"]
 
 
 def test_shipped_templates_contain_no_invented_values():

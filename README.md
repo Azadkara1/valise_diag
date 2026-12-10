@@ -29,6 +29,7 @@ python -m valise.cli --profile clio3 --sim "P0420" history
 
 # Dongle réel (détection automatique du CH340, ou --port COM4)
 python -m valise.cli --profile q3_2021 scan
+python -m valise.cli --profile peugeot scan      # profil générique Peugeot
 
 # Menu interactif
 python -m valise.cli
@@ -79,20 +80,42 @@ l'état du profil.
 
 ## Libellés des codes
 
-1. Code **constructeur** (P1xxx, P30xx-P33xx, B1/B2, C1/C2, U1/U2…) → « code constructeur, libellé
-   inconnu ». Jamais de libellé inventé, même si une table en contenait un.
+1. Code **constructeur** (P1xxx, P30xx-P33xx, B1/B2, C1/C2, U1/U2…) → libellé repris de
+   `data/dtc_constructeur/<marque>.json` s'il y figure, sinon « code constructeur *Marque*, libellé
+   inconnu ». Ces fichiers sont livrés **vides** : le projet n'invente aucun libellé constructeur, même
+   si une autre table en contenait un.
 2. Code générique traduit dans `data/dtc_fr.json` → libellé FR (titres SAE, avec banque/capteur).
 3. Code générique absent du FR mais présent dans la table python-obd → libellé EN + « (non traduit) ».
 4. Sinon → « libellé inconnu ».
 
-Pour traduire un code : ajouter `"P0xxx": "libellé"` dans `data/dtc_fr.json`.
+Pour traduire un code générique : ajouter `"P0xxx": "libellé"` dans `data/dtc_fr.json`.
 Les causes probables ne sont pas implémentées (prévues plus tard).
+
+### Codes constructeur d'une marque
+
+`data/dtc_constructeur/<marque>.json` (nom de fichier = marque du profil en minuscules sans accent :
+`peugeot.json`, `citroen.json`…). Le fichier est choisi d'après la marque du profil utilisé.
+
+```json
+{ "_source": "manuel d'atelier, réf. ...", "P1435": "libellé en français" }
+```
+
+Les clés commençant par `_` sont ignorées — `_source` sert à noter d'où vient l'information. Un fichier
+absent n'est pas une erreur : le code s'affiche simplement sans libellé. Une table de marque ne peut
+**jamais** changer le libellé d'un code générique (P0xxx…), qui reste normalisé.
+
+Un fichier `peugeot.json` vide est livré : Peugeot utilise beaucoup de codes P1xxx, à renseigner depuis
+une source vérifiée (documentation constructeur, outil officiel).
 
 ## Profils
 
 `profiles/*.json` : `id, nom, marque, modele, annee, carburant, notes, limites_obd`.
-`carburant` vaut `null` tant qu'il est inconnu ; les limites de l'OBD-II propres à chaque véhicule
-s'affichent en en-tête de chaque commande.
+`annee` et `carburant` valent `null` tant qu'ils sont inconnus ; les limites de l'OBD-II propres à chaque
+véhicule s'affichent en en-tête de chaque commande.
+
+Profils livrés : `clio3`, `a3_2014`, `q3_2021` et `peugeot` (profil générique Peugeot, modèle et année
+non renseignés). Pour un véhicule précis, copiez un fichier et renseignez `id`, `nom`, `modele`, `annee`
+et `carburant` — rien n'est codé en dur, `--profile` et l'interface listent le dossier.
 
 ## Détection du dongle
 
@@ -117,9 +140,9 @@ calculateur** : à valider avec le dongle (`--debug` affiche les logs python-obd
 ```
 valise/          cli.py, connection.py, ports.py, dtc.py, db.py, profiles.py, vin.py
 valise/gui/      app.py, state.py, workers.py, theme.py, pages/, widgets/
-valise/ecu/      module constructeur EXPÉRIMENTAL (UDS) ; recipes/ = 3 modèles à compléter
-profiles/        clio3.json, a3_2014.json, q3_2021.json
-data/            dtc_fr.json
+valise/ecu/      module constructeur EXPÉRIMENTAL (UDS) ; recipes/ = 4 modèles à compléter
+profiles/        clio3.json, a3_2014.json, q3_2021.json, peugeot.json
+data/            dtc_fr.json, dtc_constructeur/<marque>.json (livrés vides)
 tests/           pytest, mode simulation uniquement (GUI testée hors écran : QT_QPA_PLATFORM=offscreen)
 ```
 
@@ -133,6 +156,11 @@ KWP2000 n'est pas pris en charge. Le service 0x27 (accès sécurisé) n'est jama
 
 Refusé dès le chargement : immobiliseur, kilométrage, clés, FAP/EGR, licences, et tout ce qui viserait à
 empêcher un voyant de s'allumer.
+
+⚠ **Peugeot / PSA** : le modèle `peugeot_dtc_calculateur.json` est fourni pour lire les défauts d'un autre
+calculateur, mais beaucoup de calculateurs PSA dialoguent en **KWP2000** (ISO 14230), qui n'est pas
+implémenté. Vérifiez d'abord le protocole indiqué par votre source : s'il ne s'agit pas d'UDS, la recette
+ne peut pas fonctionner en l'état.
 
 Écriture, dans l'ordre : checklist (chargeur branché, contact mis moteur éteint) -> lecture de la valeur
 actuelle -> sauvegarde (base + `var/backups/<date>_<recette>.json`) -> affichage avant/après -> saisie de

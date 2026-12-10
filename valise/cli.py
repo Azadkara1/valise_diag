@@ -177,7 +177,7 @@ def _vehicle_id(ctx: Context, db: Database, result: dtc.ScanResult) -> int:
 
 def action_scan(ctx: Context, backend: Backend) -> int:
     print_header(ctx, backend)
-    result = dtc.scan(backend)
+    result = dtc.scan(backend, marque=ctx.profile.marque)
     with ctx.open_db() as db:
         dtc.record_scan(db, backend.name, _vehicle_id(ctx, db, result), "scan", result)
     render_scan(ctx, result)
@@ -191,7 +191,8 @@ def action_freeze(ctx: Context, backend: Backend) -> int:
         ctx.console.print("\n[dim]Aucune freeze frame disponible.[/dim]")
         return EXIT_OK
     if frame.dtc:
-        ctx.console.print(f"\n{escape(frame.dtc)} : {escape(dtc.describe(frame.dtc))}")
+        label = dtc.describe(frame.dtc, marque=ctx.profile.marque)
+        ctx.console.print(f"\n{escape(frame.dtc)} : {escape(label)}")
     ctx.console.print(
         Panel(
             freeze_table(frame.values),
@@ -205,7 +206,7 @@ def action_freeze(ctx: Context, backend: Backend) -> int:
 def action_clear(ctx: Context, backend: Backend) -> int:
     console = ctx.console
     print_header(ctx, backend)
-    result = dtc.scan(backend)
+    result = dtc.scan(backend, marque=ctx.profile.marque)
 
     if not result.clearable_codes:
         console.print("\n[green]Aucun code stocké ni en attente : rien à effacer.[/green]")
@@ -394,7 +395,11 @@ def build_parser() -> argparse.ArgumentParser:
         epilog="Sans sous-commande, un menu interactif est proposé.",
     )
     parser.add_argument("--version", action="version", version=f"valise {__version__}")
-    parser.add_argument("-p", "--profile", help="identifiant du profil (clio3, a3_2014, q3_2021)")
+    try:  # la liste vient de profiles/ : pas de liste figée dans le code
+        known = ", ".join(p.id for p in list_profiles()) or "aucun"
+    except ProfileError:
+        known = "voir le dossier profiles/"
+    parser.add_argument("-p", "--profile", help=f"identifiant du profil ({known})")
     parser.add_argument("--sim", metavar="SCENARIO",
                         help="mode simulation, sans dongle : « aucun défaut », « P0420 », « P0171 + P0300 »")
     parser.add_argument("--sim-reset", action="store_true",
