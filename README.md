@@ -42,6 +42,7 @@ python -m valise.cli
 | `clear`   | Mode 04, après avertissement et saisie de `EFFACER`. DTC + freeze frame sont **sauvegardés avant** l'effacement. |
 | `history` | Sessions d'un véhicule (sans `--profile` : tous les véhicules). |
 | `live`    | Données moteur en direct (`--interval`, `--count`). |
+| `ports`   | Ports série du PC et adaptateur détecté. Ne touche ni au véhicule ni à la base, ne demande pas `--profile`. Code de sortie 3 si aucun CH340. |
 
 Options : `--profile/-p`, `--sim SCENARIO`, `--sim-reset`, `--port COMx`, `--data-dir`, `--debug`.
 
@@ -122,6 +123,16 @@ et `carburant` — rien n'est codé en dur, `--profile` et l'interface listent l
 `valise/ports.py` liste les ports COM (pyserial) et repère le VID `1A86` (CH340). Seuls les ports CH340
 sont ouverts automatiquement ; tout autre port (Bluetooth, etc.) doit être désigné avec `--port`.
 Sans dongle et sans `--sim` : message « aucun adaptateur détecté » (code de sortie 3), sans traceback.
+
+Pour voir ce que le PC détecte, sans rien tenter sur le véhicule :
+
+```powershell
+python -m valise.cli ports
+```
+
+L'adaptateur est alimenté par la prise OBD (broche 16) : il doit être branché sur la voiture, **contact
+mis**, pour qu'un port COM apparaisse. Si rien n'apparaît ensuite, le pilote CH340 manque (Gestionnaire
+de périphériques).
 
 ## Requêtes brutes (python-obd 0.7.3)
 

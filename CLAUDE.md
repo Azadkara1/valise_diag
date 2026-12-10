@@ -35,7 +35,9 @@ python -m valise.cli                                      # menu interactif
 python -m valise.gui --sim "P0420" --profile clio3        # interface graphique (options : --sim-reset, --port, --data-dir)
 ```
 
-Commandes : `scan`, `freeze`, `clear`, `history`, `live`. Options : `--profile/-p`, `--sim`, `--sim-reset`,
+Commandes : `scan`, `freeze`, `clear`, `history`, `live`, `ports` (diagnostic du PC : liste les ports série
+et l'adaptateur détecté, sans `--profile` ni accès au véhicule ; sortie 3 si aucun CH340).
+Options : `--profile/-p`, `--sim`, `--sim-reset`,
 `--port`, `--data-dir`, `--debug`. Scénarios : `"aucun défaut"`, `"P0420"`, `"P0171 + P0300"`.
 
 ## Arborescence
@@ -230,6 +232,17 @@ connus avec certitude). Cela peut concerner les calculateurs anciens (voir « À
 - Plusieurs trames de freeze frame si un calculateur le supporte.
 
 ## Journal
+
+### 2026-12-10 — commande `ports`
+- `python -m valise.cli ports` : tableau des ports série (port, description, VID:PID, reconnu ou non),
+  puis le port qui serait ouvert automatiquement. Aucune connexion tentée, aucun profil requis,
+  aucune écriture en base. Sortie 0 si un CH340 est reconnu, 3 sinon (même sens que `scan` sans dongle).
+- Aucun port COM n'était visible au moment de l'ajout : l'adaptateur est alimenté par la prise OBD
+  (broche 16), il doit donc être branché sur la voiture avec le contact mis, pilote CH340 installé.
+- Volontairement absent du menu interactif : celui-ci ne s'ouvre qu'après une connexion réussie, alors
+  que `ports` sert justement quand la connexion échoue (le message « aucun adaptateur » liste déjà les
+  autres ports).
+- 339 tests verts (336 + 3).
 
 ### 2026-12-10 — prise en charge de Peugeot
 - **Profil `peugeot`** (`profiles/peugeot.json`) : générique, `annee` et `carburant` à `null` (rien

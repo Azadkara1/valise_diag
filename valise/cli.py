@@ -22,7 +22,7 @@ from rich.panel import Panel
 from rich.prompt import Prompt
 from rich.table import Table
 
-from . import ROOT_DIR, __version__, dtc
+from . import ROOT_DIR, __version__, dtc, ports
 from .connection import (
     LIVE_PIDS,
     PID_LABELS_FR,
@@ -201,6 +201,44 @@ def action_freeze(ctx: Context, backend: Backend) -> int:
         )
     )
     return EXIT_OK
+
+
+def action_ports(console: Console) -> int:
+    """Liste les ports série du PC et dit lequel serait ouvert automatiquement.
+
+    Ne touche ni au véhicule ni à la base : aucune connexion n'est tentée.
+    Code de sortie 3 si aucun port CH340 n'est reconnu (comme une connexion
+    sans adaptateur), pour servir de test rapide avant un scan.
+    """
+    found = ports.list_serial_ports()
+    if not found:
+        console.print("[red]Aucun port série détecté sur ce PC.[/red]")
+        console.print(
+            "[dim]L'adaptateur est alimenté par la prise OBD : branchez-le sur la voiture, "
+            "mettez le contact, puis l'USB sur le PC. Si rien n'apparaît ensuite, le pilote "
+            "CH340 manque (à vérifier dans le Gestionnaire de périphériques).[/dim]"
+        )
+        return EXIT_NO_ADAPTER
+
+    table = Table(header_style="bold")
+    table.add_column("Port", no_wrap=True)
+    table.add_column("Description", overflow="fold")
+    table.add_column("VID:PID", no_wrap=True)
+    table.add_column("Adaptateur", no_wrap=True)
+    for p in found:
+        table.add_row(p.device, escape(p.description or "-"), p.vid_pid,
+                      "CH340 (reconnu)" if p.is_ch340 else "non reconnu")
+    console.print(table)
+
+    adapters = ports.find_adapters()
+    if adapters:
+        console.print(f"\n[green]Ouvert automatiquement : {adapters[0].device}[/green]")
+        return EXIT_OK
+    console.print(
+        f"\n[yellow]Aucun port CH340 (VID 1A86). Si votre adaptateur est dans la liste, "
+        f"désignez-le : --port {found[0].device}[/yellow]"
+    )
+    return EXIT_NO_ADAPTER
 
 
 def action_clear(ctx: Context, backend: Backend) -> int:
@@ -415,6 +453,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("freeze", help="affiche la freeze frame (mode 02)")
     sub.add_parser("clear", help="efface les codes défaut (mode 04), après confirmation")
     sub.add_parser("history", help="historique des sessions d'un véhicule")
+    sub.add_parser("ports", help="liste les ports série et l'adaptateur détecté (sans --profile)")
     live = sub.add_parser("live", help="données moteur en direct")
     live.add_argument("--interval", type=float, default=1.0, help="secondes entre deux relevés")
     live.add_argument("--count", type=int, default=None, help="nombre de relevés (défaut : jusqu'à Ctrl+C)")
@@ -427,6 +466,9 @@ def run(args: argparse.Namespace, console: Console) -> int:
 
     if args.command is None:
         return run_menu(args, console)
+
+    if args.command == "ports":  # diagnostic du PC : ni profil, ni véhicule
+        return action_ports(console)
 
     if not args.profile:
         if args.command == "history":

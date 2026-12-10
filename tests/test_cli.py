@@ -144,6 +144,39 @@ def test_no_adapter_gives_clear_message_without_traceback(run, monkeypatch):
     assert "Traceback" not in out + err
 
 
+def _fake_port(device, description, vid=None, pid=None):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(device=device, description=description, vid=vid, pid=pid)
+
+
+def test_ports_lists_the_detected_adapter(run, monkeypatch):
+    monkeypatch.setattr(ports.list_ports, "comports", lambda: [
+        _fake_port("COM3", "Bluetooth"),
+        _fake_port("COM7", "USB-SERIAL CH340", 0x1A86, 0x7523),
+    ])
+    code, out, _ = run("ports")  # ni --profile ni --sim
+    assert code == EXIT_OK
+    assert "COM7" in out and "1A86:7523" in out and "CH340" in out
+    assert "COM3" in out and "non reconnu" in out
+    assert "Ouvert automatiquement" in out
+
+
+def test_ports_without_ch340_suggests_port_option(run, monkeypatch):
+    monkeypatch.setattr(ports.list_ports, "comports",
+                        lambda: [_fake_port("COM3", "Bluetooth")])
+    code, out, _ = run("ports")
+    assert code == EXIT_NO_ADAPTER
+    assert "--port COM3" in out
+
+
+def test_ports_without_any_port_explains_wiring(run, monkeypatch):
+    monkeypatch.setattr(ports.list_ports, "comports", lambda: [])
+    code, out, _ = run("ports")
+    assert code == EXIT_NO_ADAPTER
+    assert "Aucun port série" in out and "CH340" in out
+
+
 def test_unknown_profile_and_missing_profile(run):
     code, _, err = run("--profile", "zzz", "--sim", "P0420", "scan")
     assert code == EXIT_FAIL and "Profil inconnu" in err and "Traceback" not in err
