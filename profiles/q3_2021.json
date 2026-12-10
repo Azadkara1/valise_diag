@@ -1,0 +1,10 @@
+{
+  "id": "q3_2021",
+  "nom": "Audi Q3 (2021)",
+  "marque": "Audi",
+  "modele": "Q3",
+  "annee": 2021,
+  "carburant": "diesel",
+  "notes": "Voyant moteur : la lecture des codes défaut (DTC) OBD-II convient.",
+  "limites_obd": "Seuls les défauts OBD-II normalisés (liés aux émissions) sont lus : les défauts des autres calculateurs et les fonctions constructeur (codage, adaptations) sont hors périmètre."
+}

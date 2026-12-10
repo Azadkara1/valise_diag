@@ -1,0 +1,21 @@
+{
+  "_commentaire": "MODELE a completer depuis une source verifiee. Copiez ce fichier pour chaque calculateur (ABS, airbag...). Action lire_dtc = lecture seule (service 0x19). Pour effacer, passez action a effacer_dtc et ajoutez la section ecriture avec groupe_dtc (3 octets hex : la norme ISO 14229 definit FFFFFF comme 'tous les groupes', a confirmer par votre source). masque_statut : 1 octet hex (la norme definit FF comme 'tous les etats', a confirmer par votre source).",
+  "id": "dtc_calculateur_generique",
+  "nom": "Lecture des defauts d'un calculateur",
+  "profil_vehicule": "A_RENSEIGNER",
+  "categorie": "diagnostic",
+  "calculateur": {
+    "nom": "A_RENSEIGNER",
+    "adresse_requete": "A_RENSEIGNER",
+    "adresse_reponse": "A_RENSEIGNER"
+  },
+  "protocole": "A_RENSEIGNER",
+  "session_diagnostic": "A_RENSEIGNER",
+  "action": "lire_dtc",
+  "lecture": {
+    "masque_statut": "A_RENSEIGNER"
+  },
+  "source": "A_RENSEIGNER",
+  "statut": "NON_VERIFIE",
+  "notes_validation": ""
+}

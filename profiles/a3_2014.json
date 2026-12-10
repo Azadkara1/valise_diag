@@ -1,0 +1,10 @@
+{
+  "id": "a3_2014",
+  "nom": "Audi A3 (2014)",
+  "marque": "Audi",
+  "modele": "A3",
+  "annee": 2014,
+  "carburant": "diesel",
+  "notes": "Usage visé avec cet outil : lecture et effacement des codes défaut (DTC) OBD-II.",
+  "limites_obd": "La remise à zéro de l'indicateur de révision n'est pas faisable en OBD-II : hors périmètre de cet outil. L'OBD-II ne couvre que les défauts normalisés liés aux émissions."
+}

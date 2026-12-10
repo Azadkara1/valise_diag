@@ -1,0 +1,10 @@
+{
+  "id": "clio3",
+  "nom": "Renault Clio 3 (2011)",
+  "marque": "Renault",
+  "modele": "Clio 3",
+  "annee": 2011,
+  "carburant": "diesel",
+  "notes": "Usage visé avec cet outil : lecture et effacement des codes défaut (DTC) OBD-II.",
+  "limites_obd": "Le bip de ceinture et les autres paramètres des calculateurs du véhicule ne passent pas par l'OBD-II : ils relèvent de DDT4All, hors périmètre de cet outil. L'OBD-II ne couvre que les défauts normalisés liés aux émissions."
+}

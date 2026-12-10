@@ -1,0 +1,25 @@
+{
+  "_commentaire": "MODELE a completer depuis une source verifiee. Tout champ A_RENSEIGNER rend la recette inutilisable. Ce module ne parle qu'UDS (ISO 14229) : si le calculateur utilise un autre protocole (ex. KWP2000), cette recette ne peut pas fonctionner. Champs optionnels : lecture.interpretation {valeur hex: libelle}, ecriture.valeur_libelle.",
+  "id": "clio3_bip_ceinture",
+  "nom": "Clio 3 : bip de rappel de ceinture",
+  "profil_vehicule": "clio3",
+  "categorie": "confort",
+  "calculateur": {
+    "nom": "A_RENSEIGNER",
+    "adresse_requete": "A_RENSEIGNER",
+    "adresse_reponse": "A_RENSEIGNER"
+  },
+  "protocole": "A_RENSEIGNER",
+  "session_diagnostic": "A_RENSEIGNER",
+  "action": "ecrire_param",
+  "lecture": {
+    "did": "A_RENSEIGNER"
+  },
+  "ecriture": {
+    "did": "A_RENSEIGNER",
+    "valeur": "A_RENSEIGNER"
+  },
+  "source": "A_RENSEIGNER",
+  "statut": "NON_VERIFIE",
+  "notes_validation": ""
+}

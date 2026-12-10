@@ -1,0 +1,25 @@
+{
+  "_commentaire": "MODELE a completer depuis une source verifiee. Tout champ A_RENSEIGNER rend la recette inutilisable. Ce module ne sait qu'ecrire UN identifiant (service 0x2E) : si la procedure verifiee utilise un autre service (ex. une routine), elle ne peut pas etre representee ici. Champs optionnels : lecture.interpretation {valeur hex: libelle}, ecriture.valeur_libelle.",
+  "id": "a3_reset_revision",
+  "nom": "A3 2014 : remise a zero de l'indicateur de revision",
+  "profil_vehicule": "a3_2014",
+  "categorie": "maintenance",
+  "calculateur": {
+    "nom": "A_RENSEIGNER",
+    "adresse_requete": "A_RENSEIGNER",
+    "adresse_reponse": "A_RENSEIGNER"
+  },
+  "protocole": "A_RENSEIGNER",
+  "session_diagnostic": "A_RENSEIGNER",
+  "action": "ecrire_param",
+  "lecture": {
+    "did": "A_RENSEIGNER"
+  },
+  "ecriture": {
+    "did": "A_RENSEIGNER",
+    "valeur": "A_RENSEIGNER"
+  },
+  "source": "A_RENSEIGNER",
+  "statut": "NON_VERIFIE",
+  "notes_validation": ""
+}
